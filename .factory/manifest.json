@@ -1,0 +1,16 @@
+{
+  "files": {
+    ".factory/.gitignore": "6f76d3b58e625b1846c1c1c36851945171242ae3ee1c9c2f207dd773ee9d36f6",
+    ".factory/hooks/guard-shell.py": "e2b6ca67c2d0270093656b9ba3925497173fd22856f23166a1db37168afe3d13",
+    ".githooks/commit-msg": "0cdfbd71a9524991bcf81f5fa60f22ded614f75d0a87327720fb4f549c6d54da",
+    ".githooks/pre-push": "94cf52e08ae0e62677219e199b802cb129f544165250496d252867d647f98f71",
+    "docs/conventions/documentation-standard.md": "11263fba645a861b4e59043933dd08f20fb8083efa7e1e7b3c1f9c2122a5056b",
+    "docs/conventions/security/owasp-top10.md": "3e2aed1d14642885b31c924b29ed0728ed6d2043aca9a97e35d2afe024e47ca4",
+    "docs/conventions/testing/pytest-conventions.md": "4375cd0b0bd0676363c93cd26ed9e87527f0a3da2ba0d72ee20167326cbf9d39",
+    "docs/conventions/testing/tdd-process.md": "dd4530f2693009c55f6cb0756fb81f3e0a9e26a6f646e5b49ec302ffac6db8cf",
+    "docs/conventions/workflow/conventional-commits.md": "753b346fb457c9d51190199470eabfb8ae13f62bda2d4cde5321e2eba600c207",
+    "ruff.factory.toml": "53202041b6d691792630f1c6c557c8bb057780c0fa1f6a144a4531ee9763f432",
+    "tests/architecture/test_factory_rules.py": "b4d19bfa5e84ff541401790ea26d9020dd62a4683c751a4acbd799ff26d3e418"
+  },
+  "version": "0.7.1"
+}
