@@ -11,7 +11,8 @@
 # RUF100 (in RUF) then fails on every noqa that is no longer needed, so the baseline only shrinks.
 
 # Kit-owned files are not project code: the architecture test follows the kit style, not the project one.
-extend-exclude = [".factory", "**/tests/architecture/test_factory_rules.py"]
+# Convention docs hold example snippets; ruff format would rewrite them to each project's line length.
+extend-exclude = [".factory", "**/tests/architecture/test_factory_rules.py", "docs/conventions"]
 
 [lint]
 select = [

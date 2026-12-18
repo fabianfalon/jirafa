@@ -9,7 +9,7 @@
     "docs/conventions/testing/pytest-conventions.md": "4375cd0b0bd0676363c93cd26ed9e87527f0a3da2ba0d72ee20167326cbf9d39",
     "docs/conventions/testing/tdd-process.md": "dd4530f2693009c55f6cb0756fb81f3e0a9e26a6f646e5b49ec302ffac6db8cf",
     "docs/conventions/workflow/conventional-commits.md": "753b346fb457c9d51190199470eabfb8ae13f62bda2d4cde5321e2eba600c207",
-    "ruff.factory.toml": "f7eafb6e68931516e9844da348bee46dcac4188cb9a5e0339c13a27e2264c2e2",
+    "ruff.factory.toml": "53202041b6d691792630f1c6c557c8bb057780c0fa1f6a144a4531ee9763f432",
     "tests/architecture/test_factory_rules.py": "b4d19bfa5e84ff541401790ea26d9020dd62a4683c751a4acbd799ff26d3e418"
   },
   "version": "0.7.1"
