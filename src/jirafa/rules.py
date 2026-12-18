@@ -7,10 +7,13 @@ results precomputed and only interprets and explains them.
 
 from collections import Counter
 from dataclasses import dataclass, field
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from jirafa.models import StatusCategory, Ticket
+
+AttentionReason = Literal["blocked", "stale"]
 
 DEFAULT_BLOCKED_STATUSES = ("Blocked", "Bloqueado", "Impedimento", "On Hold", "En espera")
 DEFAULT_STALE_AFTER_DAYS = 7
@@ -53,6 +56,30 @@ class AttentionRules:
         return ticket.model_copy(
             update={"is_blocked": self.is_blocked(ticket), "is_stale": self.is_stale(ticket)}
         )
+
+
+class AttentionTicket(Ticket):
+    """An assigned ticket that needs attention, with why it was kept."""
+
+    reasons: list[AttentionReason] = Field(
+        description="Why this ticket needs attention: blocked, stale, or both"
+    )
+
+
+def attention_tickets(tickets: list[Ticket], rules: AttentionRules) -> list[AttentionTicket]:
+    """Keep assigned tickets that are blocked or stale. Never adds a ticket that was not given."""
+    result: list[AttentionTicket] = []
+    for ticket in tickets:
+        annotated = rules.annotate(ticket)
+        reasons: list[AttentionReason] = []
+        if annotated.is_blocked:
+            reasons.append("blocked")
+        if annotated.is_stale:
+            reasons.append("stale")
+        if not reasons:
+            continue
+        result.append(AttentionTicket(**annotated.model_dump(), reasons=reasons))
+    return result
 
 
 class TicketsReport(BaseModel):

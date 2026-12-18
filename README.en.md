@@ -157,6 +157,7 @@ uv run jirafa --demo --stats --model openai:glm5.3-flash
 |---|---|---|
 | `list_my_tickets` | `include_done: bool = False` | Report on your assigned tickets (max. 50): totals per category, keys grouped by status, blocked, stale and the full list |
 | `get_ticket_detail` | `key: str` | Description and latest 5 comments of a ticket |
+| `list_attention_tickets` | none | Assigned tickets that need attention because they are blocked or stale; each item includes the reason |
 
 ### Library usage
 
