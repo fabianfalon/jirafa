@@ -11,6 +11,7 @@ from pydantic_ai.models.test import TestModel
 
 from jirafa.agent import Deps, build_agent
 from jirafa.jira import DemoJiraClient
+from jirafa.rules import AttentionRules
 
 
 def scripted_llm(*turns: list) -> FunctionModel:
@@ -61,6 +62,45 @@ async def test_list_attention_tickets_returns_demo_attention_tickets(
     by_key = {ticket.key: ticket for ticket in ret.content}
     assert by_key["DEMO-103"].reasons
     assert by_key["DEMO-104"].reasons
+
+
+async def test_list_attention_tickets_uses_deps_rules(demo_jira: DemoJiraClient) -> None:
+    rules = AttentionRules.from_names(["En curso"], stale_after_days=30)
+    llm = scripted_llm(
+        [ToolCallPart("list_attention_tickets", {})],
+        [TextPart("DEMO-101 necesita atención.")],
+    )
+
+    result = await build_agent(llm).run(
+        "¿Qué necesita atención?",
+        deps=Deps(jira=demo_jira, rules=rules),
+    )
+
+    [ret] = tool_returns(result.all_messages())
+    assert ret.tool_name == "list_attention_tickets"
+    assert ret.outcome == "success"
+    assert [ticket.key for ticket in ret.content] == ["DEMO-101"]
+    assert ret.content[0].reasons == ["blocked"]
+
+
+async def test_list_attention_tickets_returns_empty_list_when_none_need_attention(
+    demo_jira: DemoJiraClient,
+) -> None:
+    rules = AttentionRules.from_names(["Waiting for QA"], stale_after_days=100)
+    llm = scripted_llm(
+        [ToolCallPart("list_attention_tickets", {})],
+        [TextPart("Nada necesita atención.")],
+    )
+
+    result = await build_agent(llm).run(
+        "¿Qué necesita atención?",
+        deps=Deps(jira=demo_jira, rules=rules),
+    )
+
+    [ret] = tool_returns(result.all_messages())
+    assert ret.tool_name == "list_attention_tickets"
+    assert ret.outcome == "success"
+    assert ret.content == []
 
 
 async def test_list_then_answer(demo_jira: DemoJiraClient) -> None:
