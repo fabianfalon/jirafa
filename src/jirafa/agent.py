@@ -7,7 +7,13 @@ from pydantic_ai.models import Model
 
 from jirafa.jira import InvalidTicketKeyError, JiraClient, TicketNotFoundError
 from jirafa.models import TicketDetail
-from jirafa.rules import AttentionRules, TicketsReport, build_report
+from jirafa.rules import (
+    AttentionRules,
+    AttentionTicket,
+    TicketsReport,
+    attention_tickets,
+    build_report,
+)
 
 
 @dataclass
@@ -29,8 +35,9 @@ Rules:
 - You are read-only: you cannot create, edit, assign or move tickets. If asked, say so \
 and share the ticket URL so the user can do it in Jira.
 - Facts like counts, groups, blocked and stale tickets come precomputed by your tools \
-(count_by_category, keys_by_status, blocked_keys, stale_keys, is_blocked, is_stale). Use \
-them as they are: never recount, recompute dates or apply your own thresholds.
+(count_by_category, keys_by_status, blocked_keys, stale_keys, is_blocked, is_stale, \
+and list_attention_tickets with each ticket's reasons). Use them as they are: never \
+recount, recompute dates or apply your own thresholds.
 - Be brief. By default, list tickets following keys_by_status and show key, title, priority \
 and days since last update. If the user asks for another view (e.g. by priority), adapt.
 - Always point out blocked and stale tickets, saying why (blocked status, or days without updates).
@@ -54,6 +61,15 @@ async def list_my_tickets(ctx: RunContext[Deps], include_done: bool = False) -> 
     """
     tickets = await ctx.deps.jira.my_tickets(include_done=include_done)
     return build_report(tickets, ctx.deps.rules)
+
+
+async def list_attention_tickets(ctx: RunContext[Deps]) -> list[AttentionTicket]:
+    """List assigned tickets that need attention because they are blocked or stale.
+
+    Each item includes the reason. Data comes from Jira: never invent tickets.
+    """
+    tickets = await ctx.deps.jira.my_tickets()
+    return attention_tickets(tickets, ctx.deps.rules)
 
 
 async def get_ticket_detail(ctx: RunContext[Deps], key: str) -> TicketDetail | str:
@@ -81,6 +97,6 @@ def build_agent(model: str | Model) -> Agent[Deps, str]:
         name="jirafa",
         deps_type=Deps,
         instructions=INSTRUCTIONS,
-        tools=[list_my_tickets, get_ticket_detail],
+        tools=[list_my_tickets, get_ticket_detail, list_attention_tickets],
         retries=2,  # how many times a tool may ask the model to retry (ModelRetry)
     )

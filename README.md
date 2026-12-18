@@ -158,6 +158,7 @@ uv run jirafa --demo --stats --model openai:glm5.3-flash
 |---|---|---|
 | `list_my_tickets` | `include_done: bool = False` | Informe de tus tickets asignados (máx. 50): totales por categoría, claves agrupadas por estado, bloqueados, estancados y la lista completa |
 | `get_ticket_detail` | `key: str` | Descripción y últimos 5 comentarios de un ticket |
+| `list_attention_tickets` | ninguno | Tickets asignados que necesitan atención porque están bloqueados o estancados; cada uno incluye el motivo |
 
 ### Uso como librería
 

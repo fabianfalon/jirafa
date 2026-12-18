@@ -7,7 +7,7 @@ import pytest
 from jirafa.config import Settings
 from jirafa.jira import DemoJiraClient
 from jirafa.models import StatusCategory, Ticket
-from jirafa.rules import AttentionRules, build_report
+from jirafa.rules import AttentionRules, attention_tickets, build_report
 
 NOW = datetime(2026, 11, 12, tzinfo=UTC)
 
@@ -103,6 +103,26 @@ async def test_report_on_demo_data(demo_jira: DemoJiraClient) -> None:
     assert report.blocked_keys == ["DEMO-103"]
     assert sorted(report.stale_keys) == ["DEMO-103", "DEMO-104"]
     assert "DEMO-105" not in report.stale_keys  # 6 days: not yet
+
+
+async def test_attention_tickets_on_demo_data_returns_blocked_and_stale_only(
+    demo_jira: DemoJiraClient,
+) -> None:
+    assigned = await demo_jira.my_tickets()
+    result = attention_tickets(assigned, AttentionRules())
+
+    assigned_keys = {ticket.key for ticket in assigned}
+    returned_keys = {ticket.key for ticket in result}
+    assert returned_keys == {"DEMO-103", "DEMO-104"}
+    assert returned_keys <= assigned_keys
+
+
+async def test_attention_tickets_include_the_reason(demo_jira: DemoJiraClient) -> None:
+    result = attention_tickets(await demo_jira.my_tickets(), AttentionRules())
+    by_key = {ticket.key: ticket for ticket in result}
+
+    assert "blocked" in by_key["DEMO-103"].reasons
+    assert by_key["DEMO-104"].reasons == ["stale"]
 
 
 # --- configuration -------------------------------------------------------------------

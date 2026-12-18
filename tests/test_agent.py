@@ -37,8 +37,30 @@ async def test_tools_are_exposed_with_descriptions(demo_jira: DemoJiraClient) ->
 
     await build_agent(FunctionModel(capture)).run("hola", deps=Deps(jira=demo_jira))
 
-    assert set(seen) == {"list_my_tickets", "get_ticket_detail"}
+    assert set(seen) == {"list_my_tickets", "get_ticket_detail", "list_attention_tickets"}
     assert all(seen.values()), "every tool needs a description: it's the LLM's only manual"
+
+
+async def test_list_attention_tickets_returns_demo_attention_tickets(
+    demo_jira: DemoJiraClient,
+) -> None:
+    llm = scripted_llm(
+        [ToolCallPart("list_attention_tickets", {})],
+        [TextPart("DEMO-103 y DEMO-104 necesitan atención.")],
+    )
+
+    result = await build_agent(llm).run("¿Qué necesita atención?", deps=Deps(jira=demo_jira))
+
+    [ret] = tool_returns(result.all_messages())
+    assert ret.tool_name == "list_attention_tickets"
+    assert ret.outcome == "success"
+    assigned_keys = {ticket.key for ticket in await demo_jira.my_tickets()}
+    returned_keys = {ticket.key for ticket in ret.content}
+    assert returned_keys == {"DEMO-103", "DEMO-104"}
+    assert returned_keys <= assigned_keys
+    by_key = {ticket.key: ticket for ticket in ret.content}
+    assert by_key["DEMO-103"].reasons
+    assert by_key["DEMO-104"].reasons
 
 
 async def test_list_then_answer(demo_jira: DemoJiraClient) -> None:
