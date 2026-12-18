@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""Managed by factory. Conventional Commits and no AI attribution."""
+import re
+import sys
+
+TYPES = "feat|fix|refactor|perf|test|docs|build|ci|chore|style|revert"
+SUBJECT = re.compile(rf"^({TYPES})(\([a-z0-9._/-]+\))?!?: [^A-Z\s].{{0,70}}[^.\s]$")
+SKIP = re.compile(r"^(Merge |Revert \"|fixup! |squash! |amend! )")
+AI = re.compile(
+    r"claude|anthropic|openai|chatgpt|\bgpt-?\d|codex|copilot|cursor|gemini|\bdevin\b|aider|windsurf|"
+    r"noreply@anthropic\.com|generated with|co-authored-by:.*\bai\b",
+    re.IGNORECASE,
+)
+
+lines = [l for l in open(sys.argv[1], encoding="utf-8").read().splitlines() if not l.startswith("#")]
+subject = lines[0] if lines else ""
+errors = []
+
+if not SKIP.match(subject):
+    if not SUBJECT.match(subject) or len(subject) > 72:
+        errors.append(
+            f"Subject must be '<type>(<scope>): <summary>', 72 chars max, lowercase start, no final period.\n"
+            f"    Got: {subject!r}\n    Types: {TYPES.replace('|', ', ')}"
+        )
+    if len(lines) > 1 and lines[1].strip():
+        errors.append("Leave a blank line between the subject and the body.")
+
+for line in lines:
+    lowered = line.lower()
+    if (lowered.startswith(("co-authored-by:", "generated-by:", "assisted-by:")) or "generated with" in lowered) and AI.search(line):
+        errors.append(f"No AI attribution in commits. Remove this line: {line!r}")
+
+if errors:
+    print("\n  commit-msg rejected:\n", file=sys.stderr)
+    for e in errors:
+        print(f"  - {e}", file=sys.stderr)
+    print("\n  See docs/conventions/workflow/conventional-commits.md\n", file=sys.stderr)
+    sys.exit(1)

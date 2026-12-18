@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Managed by factory.
+# 1. Refuses direct pushes to the protected branches.
+# 2. Refuses changes to migrations that already exist on the integration branch (applied somewhere already).
+set -euo pipefail
+remote="${1:-origin}"
+root="$(git rev-parse --show-toplevel)"
+conf="$root/factory.conf"
+
+conf_value() { [[ -f "$conf" ]] && sed -n "s/^$1 *= *//p" "$conf" | tail -1; }
+
+protected="$(conf_value protected_branches || true)"
+protected="${protected:-main,master}"
+base_branch="$(conf_value integration_branch || true)"
+base_branch="${base_branch:-$(conf_value main_branch || true)}"
+base_branch="${base_branch:-main}"
+base_ref="refs/remotes/$remote/$base_branch"
+
+status=0
+while read -r _local_ref local_sha remote_ref _remote_sha; do
+  branch="${remote_ref#refs/heads/}"
+  for p in ${protected//,/ }; do
+    if [[ "$branch" == "$p" ]]; then
+      echo "pre-push: direct push to '$branch' is not allowed. Open a PR from a feature branch." >&2
+      status=1
+    fi
+  done
+  [[ "$local_sha" =~ ^0+$ ]] && continue
+  git rev-parse -q --verify "$base_ref" >/dev/null || continue
+  changed=$(git diff --name-only --diff-filter=MD "$base_ref...$local_sha" -- '*/migrations/*.py' ':!*/__init__.py' || true)
+  if [[ -n "$changed" ]]; then
+    echo "pre-push: these migrations already exist on $remote/$base_branch and must not change. Add a new migration instead." >&2
+    echo "$changed" | sed 's/^/  /' >&2
+    echo "  Convention: docs/conventions/database/migration-conventions.md" >&2
+    status=1
+  fi
+done
+exit $status
